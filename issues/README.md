@@ -12,6 +12,8 @@ grep EXCEPTION_ /sys/kernel/debug/ipa/stats
 
 If the `NAT` or `IPTYPE` numbers climb by **thousands** between the two runs, the box's fast path is bypassed — one of the faults below. If they stay near zero, the ODU is innocent and it's the tower or your test — see [Still slow with a healthy ODU](#still-slow-with-a-healthy-odu).
 
+> **Read the counters, not the Mbps.** Every number in this doc was measured with the ODU in a poor position — "healthy" there topped out around **150–300 Mbps**. In its proper position the same line reads **~400–500 Mbps**, and where it lands in that range is the tower's traffic, not the box. So don't diagnose by the download figure — the reliable signs are the `EXCEPTION_` counters and the CPU idle, which look the same at any position.
+
 ## Why speed collapses: the fast path
 
 The ODU has a small packet engine (Qualcomm calls it **IPA**) that forwards traffic in hardware. When it can't handle a packet, that packet falls back to the single little CPU core — and the whole line drops to a third or less of its speed.
@@ -84,6 +86,8 @@ It logs to `/tmp/arp-fix.log` and writes `ok`, `healing` or `stuck` to `/tmp/arp
 After all three fixes, evenings were still slow (8–149 Mbps swinging second to second, ping 37–251 ms) with the ODU at ease: signal −82 dBm, all four antennas in use, 35 °C, zero refused or dropped packets, 1 Gbps cable — and the same download **on the ODU itself** gave 48–50 Mbps, so nothing downstream was to blame.
 
 The day's own record made the pattern: **139–277 Mbps from 10:30 to 17:35, mostly under 110 from 19:00 to 22:40, higher again around 23:00.** A busy Jio tower in the evening fits all of it. **Not proven** — the honest answer is a timed watcher: test every 30 minutes, record speed *and* the ODU's CPU/refused/signal at that moment, and let a week of data decide between "busy tower" and "SIM deprioritised".
+
+**And check the ODU's own position first.** Those figures came from a badly placed unit — moved to its proper position, the same line does ~400–500 Mbps, with tower traffic deciding where in that range it sits on the day. A ~150 Mbps reading on a well-placed ODU would be a red flag; on a badly placed one it's just physics.
 
 **Ruled out while chasing this:** heat, ODU packet loss, the accelerator (0 rejections right after a restart), MTU (1372 passes), IPv4 vs IPv6, number of streams, a stuck modem (restart didn't help).
 
