@@ -2,14 +2,16 @@
 
 Make and receive phone calls and texts with the Jio SIM inside an unlocked Jio ODU — without JioCall or JioJoin. This project signs the SIM in to **Jio's Wi-Fi calling (VoWiFi)** and turns that into a normal **SIP account** any SIP app can use.
 
-New here? Get root on the ODU first: [unlock.md](unlock.md).
-
-## How the ODU gets unlocked
-
-Full steps in [unlock.md](unlock.md) — the short version: the box dials its remote manager (ACS) every ~60 s and takes orders from whatever answers. The console's config restore writes `acs_url`, `fake_acs.py` in this folder plays the server and sends a "self-test" file the ODU runs as root, and `/etc/usb/boot_hsusb_comp` then runs your script as root at every boot. Root in about 15 minutes, no opening the box, tested on firmware `REL_01_18_00_S`.
+Two parts: **1) unlock the ODU** (root, about 15 minutes, no opening the box), then **2) run the calling bridge**.
 
 **Tested on:** JODU 52140 (Quectel modem, root SSH) with the bridge on a Linux PC (Docker): outgoing calls rang with sound both ways. It also signs in from a Raspberry Pi 5 (OpenWrt + Podman).
 **Not yet tested:** the ODU 51643, an eSIM, this exact copy of the script end-to-end, and an off-the-shelf SIP app — a custom app is used here as the phone.
+
+## Part 1 — Unlock the ODU
+
+Full steps in [unlock.md](unlock.md) — the short version: the box dials its remote manager (the "ACS") every ~60 s and takes orders from whatever answers. The console's config restore writes `acs_url`, `fake_acs.py` in this folder plays the server and sends a "self-test" file the ODU runs as root, and `/etc/usb/boot_hsusb_comp` then runs your script as root at every boot. Tested on firmware `REL_01_18_00_S`.
+
+## Part 2 — Calls and SMS
 
     SIP app  <-->  gsm-sip-bridge (your PC or Pi)  <-- internet -->  Jio Wi-Fi calling
                           |
@@ -17,16 +19,16 @@ Full steps in [unlock.md](unlock.md) — the short version: the box dials its re
 
 The SIM never leaves the ODU. `calls.py` plays a fake modem for the bridge and passes on only the questions a sign-in needs — it refuses anything that would switch the radio off or write to the SIM.
 
-## What you need
+### What you need
 
 | Thing | Why |
 |---|---|
-| A rooted JODU 52140 ([unlock.md](unlock.md)) | the SIM lives there; you answer its questions |
+| A rooted JODU 52140 (Part 1 / [unlock.md](unlock.md)) | the SIM lives there; you answer its questions |
 | Key-only SSH from this computer to `root@192.168.225.1` | how `calls.py` reaches the SIM — no password |
 | `flock` and `timeout` on the ODU | stock already has both |
 | Docker or Podman on this computer (or a Pi 5) | runs the bridge |
 
-## Step 0 — Check the ODU can answer SIM questions
+### Step 0 — Check the ODU can answer SIM questions
 
 On the ODU, find what sends AT commands — on the 52140 it's `/sbin/lux_atc`. Then:
 
@@ -36,7 +38,7 @@ On the ODU, find what sends AT commands — on the 52140 it's `/sbin/lux_atc`. T
 
 **Check:** all three answer. If `AT+CSIM` doesn't work, this method can't work. If `AT+QCFG="ims"` doesn't answer, your modem needs a different command for step 1.
 
-## Step 1 — Turn off the ODU's own calling
+### Step 1 — Turn off the ODU's own calling
 
 Jio allows one calling session per SIM. If the ODU keeps its own, your calls die after about a minute.
 
@@ -44,7 +46,7 @@ Jio allows one calling session per SIM. If the ODU keeps its own, your calls die
 
 Undo: `AT+QCFG="ims",1` and reboot. While it's off and the bridge isn't running, the SIM gets no calls and no SMS.
 
-## Step 2 — Build the bridge
+### Step 2 — Build the bridge
 
 You need [gsm-sip-bridge](https://github.com/selvakn/gsm-sip-bridge) v8.29.0 plus the patch in this folder, which fixes how Jio updates a call while it's being set up:
 
@@ -55,7 +57,7 @@ You need [gsm-sip-bridge](https://github.com/selvakn/gsm-sip-bridge) v8.29.0 plu
 
 On a Pi, use `-f src/docker/Dockerfile.pi` in the first build (about 20 minutes).
 
-## Step 3 — Set up and run
+### Step 3 — Set up and run
 
     export ODU=root@192.168.225.1        # your ODU
     export ODU_AT=/sbin/lux_atc          # your AT tool
@@ -73,7 +75,7 @@ Other settings you may need:
 | `CALLS_BOX=podman` | Podman instead of Docker |
 | `CALLS_LOG=info,gsm_sip_bridge::ims::sip_client=trace` | see Jio's messages — they contain phone numbers |
 
-## Step 4 — Point a SIP app at it
+### Step 4 — Point a SIP app at it
 
 Server, user and password are in `~/.local/share/jio-odu-calling/line.json`. UDP, port 5060.
 
@@ -83,7 +85,7 @@ Send an SMS:
 
     python3 calls.py send 1 "$(echo '{"to":"+91XXXXXXXXXX","text":"hi"}' | base64 -w0)"
 
-## When it doesn't work
+### When it doesn't work
 
 | You see | Why | Do |
 |---|---|---|
