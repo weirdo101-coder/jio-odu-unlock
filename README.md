@@ -4,6 +4,10 @@ Make and receive phone calls and texts with the Jio SIM inside an unlocked Jio O
 
 New here? Get root on the ODU first: [unlock.md](unlock.md).
 
+## How the ODU gets unlocked
+
+Full steps in [unlock.md](unlock.md) — the short version: the box dials its remote manager (ACS) every ~60 s and takes orders from whatever answers. The console's config restore writes `acs_url`, `fake_acs.py` in this folder plays the server and sends a "self-test" file the ODU runs as root, and `/etc/usb/boot_hsusb_comp` then runs your script as root at every boot. Root in about 15 minutes, no opening the box, tested on firmware `REL_01_18_00_S`.
+
 **Tested on:** JODU 52140 (Quectel modem, root SSH) with the bridge on a Linux PC (Docker): outgoing calls rang with sound both ways. It also signs in from a Raspberry Pi 5 (OpenWrt + Podman).
 **Not yet tested:** the ODU 51643, an eSIM, this exact copy of the script end-to-end, and an off-the-shelf SIP app — a custom app is used here as the phone.
 
