@@ -153,7 +153,7 @@ chmod 700 /home/root/.ssh; chmod 600 /home/root/.ssh/authorized_keys
 /persist/dropbearmulti dropbear -p 22 -r /persist/dropbear_ed25519_host_key -s
 ```
 
-`-s` means key logins only, no passwords. `calls.py` also needs `flock` and `timeout` on the ODU — stock already has both.
+`-s` means key logins only, no passwords. `calls.py` (in [calling/](../calling/)) also needs `flock` and `timeout` on the ODU — stock already has both.
 
 ## When it doesn't work
 
@@ -188,4 +188,7 @@ One more thing: Jio actively scans these boxes — SNMP probes from the manageme
 
 ## After the unlock
 
-`ssh root@192.168.225.1` with a key is everything `calls.py` needs — go back to **Step 0** of the [README](README.md). The full research notes (every dead end, the binary offsets, the hardware map) live in the sibling `jodu52140` folder under `docs/`; this file is the working version.
+`ssh root@192.168.225.1` with a key is the door everything else uses:
+
+- → [sim-setup/](../sim-setup/) — get the SIM ready, then [calling/](../calling/) puts it on Wi-Fi calling
+- → [issues/](../issues/) — if 5G suddenly got slow after unlocking, start there
