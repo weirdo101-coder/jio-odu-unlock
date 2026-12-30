@@ -13,9 +13,12 @@ Full steps in [unlock.md](unlock.md) — the short version: the box dials its re
 
 ## Part 2 — Calls and SMS
 
-    SIP app  <-->  gsm-sip-bridge (your PC or Pi)  <-- internet -->  Jio Wi-Fi calling
-                          |
-                          +-- SSH --> ODU: "SIM, answer this login question"
+```mermaid
+flowchart LR
+    A["SIP app"] <-->|"calls + SMS"| B["gsm-sip-bridge<br/>your PC or Pi"]
+    B <-->|"over the internet"| C["Jio Wi-Fi calling"]
+    B -->|"SSH"| D["ODU:<br/>'SIM, answer this login question'"]
+```
 
 The SIM never leaves the ODU. `calls.py` plays a fake modem for the bridge and passes on only the questions a sign-in needs — it refuses anything that would switch the radio off or write to the SIM.
 

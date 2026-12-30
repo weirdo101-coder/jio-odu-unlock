@@ -21,13 +21,12 @@ Tested on firmware `JODU52140_REL_01_18_00_S` (the version string shows on the w
 
 The ODU phones Jio's remote-management server (the "ACS") about once a minute and takes orders from whatever answers. You point it at a fake ACS on your computer, which sends a "self-test" file that the ODU runs line-by-line — **as root**, because of a bug in the dialler. Then you bend one boot file so your own script runs as root at every boot.
 
-    ODU ── dials its ACS every ~60 s ──▶ fake_acs.py on your PC
-                                          │ sends a "self-test" file
-                                          ▼
-                                   ODU runs its lines as root
-                                          │
-                                          ▼
-                       boot file bent → your script runs as root, every boot
+```mermaid
+flowchart TD
+    A["ODU dials its remote manager (ACS) every ~60 s"] --> B["fake_acs.py on your PC<br/>sends a 'self-test' file"]
+    B --> C["ODU runs the file's lines as root"]
+    C --> D["boot file bent:<br/>your script runs as root every boot"]
+```
 
 ## Step 0 — Log in to the box
 
@@ -72,6 +71,22 @@ option period_inform '60'
 **Check:** the box comes back and you can log in again. It now tries to reach your PC on port 7547 every ~60 s.
 
 ## Step 2 — Answer with the fake ACS and take root
+
+Here's the exchange that gets you root — `fake_acs.py` plays every server part:
+
+```mermaid
+sequenceDiagram
+    participant O as ODU (cwmpc)
+    participant F as fake_acs.py
+    O->>F: POST Inform (every ~60 s)
+    F->>O: InformResponse
+    O->>F: empty POST
+    F->>O: Download RPC (selfTest_diagnostics)
+    O->>F: GET /selfTest_diagnostics_pwn
+    F->>O: payload bytes
+    O->>O: runs each line as root
+    O->>F: DIAGNOSTICS COMPLETE
+```
 
 ```bash
 cp selfTest_diagnostics_pwn.example /tmp/selfTest_diagnostics_pwn
