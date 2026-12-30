@@ -40,9 +40,26 @@ On the ODU, find what sends AT commands — on the 52140 it's `/sbin/lux_atc`. T
 
 ## Good to know
 
-- **eSIM:** this SIM path is tested on the physical SIM. An eSIM in the ODU is untested — if `AT+CSIM` answers, it should work the same.
+- **eSIM for calling:** the calling path is tested on the physical SIM. An eSIM in the ODU is untested — if `AT+CSIM` answers, it should work the same.
 - **The SIM isn't geo-fenced** — it attaches wherever Jio has coverage. Jio has no domestic roaming partner, so nothing to configure there; abroad you'd need a Jio international-roaming pack on the number.
 - **Don't re-enable step 2** while the bridge is in use, and if you ever stop using the bridge, flip it back — or the SIM's number goes silent.
+
+## A different SIM — proven on the sibling, ⚠️ untested on this unit
+
+The ODU's eSIM chip is a standard GSMA consumer eUICC — not Jio-locked at the silicon. On **a sibling Jio ODU model** a **free non-Jio eSIM** (the Speedtest Travel profile) went all the way in: installed, enabled, and the modem adopted its foreign (Dutch) IMSI. **None of that has been tried on the 52140.**
+
+| Question | Sibling Jio ODU | JODU52140 (this unit) |
+|---|---|---|
+| eUICC accepts a non-Jio profile | ✅ downloaded from the provider's server | ❓ **untested** |
+| Firmware lets it enable | ✅ `esim_manager -e` → enabled | ❓ **untested** — enable path unknown |
+| Modem takes the foreign IMSI | ✅ Dutch IMSI (PLMN 204) | ❓ **untested** |
+| Attaches to a foreign network | ⏳ unproven — no Airtel/VI signal at the bench (it was *searching*, not locked out) | ❓ **untested** |
+
+More things found on the sibling:
+
+- **Not every free eSIM code works** — some activation codes are locked to one EID and the provisioning server refuses them outright; EID-open codes install fine.
+- **`AT+COPS` writes are gated** — the firmware owns registration mode; read-only queries still work.
+- So "other SIMs work on this box" is **plausible but not proven** — and this repo does not claim a carrier unlock anywhere. The unlock gets you root; what the modem does with a foreign SIM is its own experiment.
 
 ## Next
 
