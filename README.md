@@ -9,6 +9,8 @@ Two parts: **1) unlock the ODU** (root, about 15 minutes, no opening the box), t
 
 ## Part 1 — Unlock the ODU
 
+> Only do this on a unit you own — AirFiber ODUs are usually Jio's property on rental.
+
 Full steps in [unlock.md](unlock.md) — the short version: the box dials its remote manager (the "ACS") every ~60 s and takes orders from whatever answers. The console's config restore writes `acs_url`, `fake_acs.py` in this folder plays the server and sends a "self-test" file the ODU runs as root, and `/etc/usb/boot_hsusb_comp` then runs your script as root at every boot. Tested on firmware `REL_01_18_00_S`.
 
 ## Part 2 — Calls and SMS
