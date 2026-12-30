@@ -27,8 +27,6 @@ flowchart LR
 
 JODU 52140 (Quectel modem) on firmware `REL_01_18_00_S`, with the bridge on a Linux PC (Docker): outgoing calls rang with sound both ways. It also signs in from a Raspberry Pi 5 (OpenWrt + Podman).
 
-**Not yet tested:** the ODU 51643 and an eSIM. Any standard SIP app works as the phone — the bridge gives you an ordinary SIP account, nothing custom is needed.
-
 ## Keep your data private
 
 `~/.local/share/jio-odu-calling` holds the SIM's IMSI, the modem's IMEI, the SIP password and your texts — **never share it**, and hide those values in logs too.
