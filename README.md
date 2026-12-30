@@ -5,7 +5,7 @@ Two things, end to end:
 1. **Root the Jio AirFiber outdoor unit (JODU52140)** over the network — no opening the box, no UART, no soldering.
 2. **Use the Jio SIM inside it for calls and texts** — signed in to Jio's Wi-Fi calling (VoWiFi) and exposed as a normal **SIP account** any SIP app can use. No JioCall, no JioJoin.
 
-> ⚠️ Only do this on a unit you own — AirFiber ODUs are usually Jio's property on rental.
+> ⚠️ **For educational purposes only** — and only on a unit you own: AirFiber ODUs are usually Jio's property on rental.
 
 ## The folders, in the order you need them
 

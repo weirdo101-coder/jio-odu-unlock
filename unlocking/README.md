@@ -5,6 +5,7 @@ This guide gives you **root access** on the Jio AirFiber outdoor unit and keeps 
 Tested on firmware `JODU52140_REL_01_18_00_S` (the version string shows on the web console). Other versions may behave differently.
 
 > ⚠️ **Before you start**
+> - This guide is for educational purposes only.
 > - Only unlock a unit you own. AirFiber ODUs are usually Jio's property on rental.
 > - Two mistakes can brick the box forever — never raw-read `efs2`, never poke the USB debug files. The full "do not touch" list is at the bottom; skim it first.
 
