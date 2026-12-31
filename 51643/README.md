@@ -160,14 +160,67 @@ ssh -i ~/.ssh/odu_key -p 22 root@10.130.250.211 "/usr/bin/sercomm_cli -e reboot"
 | WebUI | `https://<odu>` on the PAN | unlocked, debug pages visible |
 | Config | `sercomm_cli` / `oam` | read-write, saved |
 
-## What root enabled on our unit
+## SIM unlock — what was actually proven (2026-12-22)
 
-- **A non-Jio eSIM installed and enabled** — `QRF-SPEEDTEST` (Truphone)
-  downloaded onto the "Jio-only" eUICC through an adb tunnel; the modem adopted
-  its Dutch IMSI and every feared carrier-lock gate turned out open. Foreign
-  network *attach* still unproven — no non-Jio signal was audible at the bench.
-- **The 10 M ethernet cap proven a hardware fault** — PHY pair-3-6 damage on
-  this unit, not a software limit. (Yours may differ — that fault is ours.)
+A non-Jio eSIM profile was installed and enabled on this unit's "Jio-only" eUICC.
+Every lock gate we feared turned out open; the only thing unproven is a live
+foreign-network attach — an RF-coverage question, not a lock.
+
+| Gate | Verdict | Evidence |
+|---|---|---|
+| eUICC accepts a non-Jio profile | ✅ proven | `QRF-SPEEDTEST` downloaded from `rsp.truphone.com` |
+| Firmware lets it enable | ✅ proven | `esim_manager -e 4` → `profileState = enabled` |
+| Modem adopts the foreign IMSI | ✅ proven | `AT+CIMI` → a Truphone IMSI starting `204083` (PLMN 204 = Netherlands) |
+| Free PLMN scan | ✅ proven | `AT+COPS=?` ran — only `IND-JIO 405857` audible at the bench |
+| Foreign network attach | ⏳ unproven | `+CREG: 0,2` = legitimately searching, not refused — zero non-Jio signal in range; needs a location where Airtel/VI is audible |
+| `AT+COPS` mode writes | ❌ gated | `AT+COPS=0` returns `ERROR` — Jio's stack owns registration mode; all reads (`COPS?`, `COPS=?`, `CREG?`, `CSQ`, `CIMI`) work |
+
+### What the eUICC held after the install (`esim_manager -l`)
+
+| # | ICCID | Provider | State |
+|---|---|---|---|
+| 0 | 89000123456789012341 | GSMA TS.48 XOR test | disabled |
+| 1 | 89001010001234567004 | GSMA TS.48 Milenage test | disabled |
+| 2 | 89918570… | Jio | disabled |
+| 3 | 89918570… | Jio | disabled (was enabled until `-e 4`) |
+| 4 | 89444765… | **Speedtest Travel / BetterRoaming** | **enabled** |
+
+The eUICC reports a real EID (device-unique, omitted here) and 5 profile slots.
+The Jio profiles were untouched — restore with `esim_manager -d 4;
+esim_manager -e 3`.
+
+### Facts learned doing it
+
+- **The download ran without box internet.** The box had no route and an empty
+  `resolv.conf`, so one TLS connection was tunneled through adb:
+  `/etc/hosts` bind-mount pointing `rsp.truphone.com` at `127.0.0.1` →
+  `adb reverse tcp:443 tcp:8443` → `socat` on the laptop → real TLS.
+  Proof: `curl -v https://rsp.truphone.com` on the box showed the real cert.
+- **Working invocation:** `esim_manager -a "1$rsp.truphone.com$QRF-SPEEDTEST"` —
+  the activation-code argument is the **bare GSMA token** (the part after
+  `LPA:`); `LPA:1$…` and other forms fail with "Activation code not as
+  expected format".
+- **`-e` takes the slot index, not the ICCID** — `-e <iccid>` silently does
+  nothing. `-o` (log path) is `Not implemented` on this build; live log is
+  `/data/jio_esim_lpa.log`. Lock file: `/tmp/jio_esim_manager.Lock`.
+- **EID policy is server-side.** A second free code (`QR-G-5C-…`,
+  BetterRoaming) got a real GSMA refusal over ES9+ — `subjectCode 8.1.1 (EID),
+  reasonCode 3.8 "Refused"` — that code is EID-locked. `QRF-SPEEDTEST` is
+  EID-open. The free-code pool works; pick the EID-open ones.
+- **LEDs are honest.** Power red + 5G orange while the foreign profile hunted
+  for a partner = "no usable service", matching `+CREG: 0,2` and `CSQ 99,99` —
+  not a fault.
+
+### To finish the attach test
+
+Move the ODU somewhere a non-Jio carrier is audible and watch `AT+CREG?` go
+`0,1`/`0,5` and `AT+COPS?` show a non-Jio PLMN — or install any India travel
+eSIM (any provider QR → `1$…` token) through the same tunnel.
+
+## Other things root proved on our unit
+
+- **The 10 M ethernet cap is a hardware fault** — PHY pair-3-6 damage on this
+  unit, not a software limit. (Yours may differ — that fault is ours.)
 
 ## Gotchas (each one cost time)
 
