@@ -1,0 +1,23 @@
+diff --git a/bleapp/src/main/java/io/github/wpfyorg/afhelper/ble/OduBleSession.java b/bleapp/src/main/java/io/github/wpfyorg/afhelper/ble/OduBleSession.java
+index bea4802..8e68e0d 100644
+--- a/bleapp/src/main/java/io/github/wpfyorg/afhelper/ble/OduBleSession.java
++++ b/bleapp/src/main/java/io/github/wpfyorg/afhelper/ble/OduBleSession.java
+@@ -287,7 +287,7 @@ public final class OduBleSession {
+         pan = service.getCharacteristic(UUID.fromString(OduBle.PAN_IP));
+         BluetoothGattDescriptor cccd = pan == null ? null
+                 : pan.getDescriptor(UUID.fromString(OduBle.CCCD));
+-        if (discovery == null || pan == null || cccd == null) {
++        if (discovery == null || pan == null) {
+             diagnostic("service_discovery", status, "missing_characteristics");
+             unsupported("AirFiber service found, but required ODU characteristics are missing");
+             return;
+@@ -361,7 +361,8 @@ public final class OduBleSession {
+     @SuppressLint("MissingPermission")
+     @SuppressWarnings("deprecation")
+     private void subscribe(BluetoothGatt source, BluetoothGattDescriptor cccd) {
+-        if (finished || source == null || cccd == null || pan == null) return;
++        if (finished || source == null || pan == null) return;
++        if (cccd == null) { readPanAddress(); return; }
+         if (subscribeAttempts >= MAX_SUBSCRIBE_ATTEMPTS) {
+             fail(ErrorKind.OTHER, "Could not subscribe to ODU address updates");
+             return;
